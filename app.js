@@ -8,7 +8,7 @@ async function loadConfig() {
 
 async function loadTasks() {
     const response = await fetch(
-        `${config.supabaseUrl}/rest/v1/tasks?select=*`,
+                `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)`,
         {
             headers: {
                 apikey: config.supabasePublishableKey
@@ -33,7 +33,10 @@ function displayTasks(tasks) {
         taskList.innerHTML += `
         <div class="task-item" data-id="${task.id}">
             <h3 class="task-title">${task.title}</h3>
-
+            <p class="task-category">
+                Category: ${task.categories ? task.categories.name : "None"}
+            </p>
+            
             <p class="task-description">
                 ${task.description || ""}
             </p>
@@ -59,7 +62,7 @@ function displayTasks(tasks) {
             onclick="deleteTask(${task.id})">
             Delete
             </button>          
-            <div>
+            </div>
         `;
     });
 }
