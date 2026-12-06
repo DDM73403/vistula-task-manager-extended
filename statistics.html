@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Statistics</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Statistics</h1>
+  <p>Partner Student ID: 73477</p>
+  <a href="index.html">Back To Tasks</a>
+
+  <p>Total tasks: <span id="total"></span></p>
+  <p>Completed: <span id="completed"></span></p>
+  <p>Incomplete: <span id="incomplete"></span></p>
+  <p>Completed %: <span id="percent"></span></p>
+
+  <h2>Tasks per category</h2>
+  <ul id="categories"></ul>
+
+  <button id="refresh">Refresh Statistics</button>
+    <p>Last updated: <span id="updated"></span></p>
+
+  <script>
+    async function loadStats() {
+      const config = await (await fetch('config.json')).json();
+      const res = await fetch(config.supabaseUrl + '/rest/v1/tasks?select=*,categories(name)', {
+        headers: { apikey: config.supabasePublishableKey }
+      });
+      const tasks = await res.json();
+
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.completed).length;
+
+      document.getElementById('total').textContent = total;
+      document.getElementById('completed').textContent = completed;
+      document.getElementById('incomplete').textContent = total - completed;
+      document.getElementById('percent').textContent =
+        total ? Math.round(completed / total * 100) + '%' : '0%';
+
+      const counts = {};
+      for (const t of tasks) {
+        const name = t.categories ? t.categories.name : 'No category';
+        counts[name] = (counts[name] || 0) + 1;
+      }
+      document.getElementById('categories').innerHTML =
+        Object.entries(counts).map(([name, n]) => `<li>${name}: ${n}</li>`).join('');
+        document.getElementById('updated').textContent = new Date().toLocaleTimeString();
+    }
+
+    document.getElementById('refresh').addEventListener('click', loadStats);
+    loadStats();
+  </script>
+</body>
+</html>
