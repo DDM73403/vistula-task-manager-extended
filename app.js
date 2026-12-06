@@ -1,9 +1,10 @@
 let config;
+let allCategories = [];   // kept so every task card can show a category dropdown
 
 async function loadConfig() {
     const response = await fetch("config.json");
     config = await response.json();
-    loadCategories();
+    await loadCategories();   // wait: task cards need the categories first
     loadTasks();
 }
 
@@ -19,6 +20,7 @@ async function loadCategories() {
     );
 
     const categories = await response.json();
+    allCategories = categories;
 
     const select = document.getElementById("task-category");
     select.innerHTML = `<option value="">No category</option>`;
@@ -28,6 +30,7 @@ async function loadCategories() {
 
     // remember the chosen filter so it survives a reload of the list
     const filter = document.getElementById("filter-category");
+
     const chosenFilter = filter.value;
     filter.innerHTML = `<option value="">All categories</option>`;
 
@@ -59,7 +62,9 @@ async function addCategory(name) {
 
     console.log("Category status:", response.status);
 
-    loadCategories();
+    await loadCategories();
+
+    loadTasks();   // refresh task cards so their dropdowns include the new category
 }
 
 document
@@ -91,6 +96,7 @@ async function loadTasks() {
     }
     if (statusFilter) {
         url += `&completed=eq.${statusFilter}`;       // e.g. &completed=eq.false
+
     }
 
     const response = await fetch(
@@ -116,6 +122,14 @@ function displayTasks(tasks) {
 
     tasks.forEach(task => {
 
+        // build the options for this task's category dropdown
+        let categoryOptions = `<option value="">None</option>`;
+        allCategories.forEach(category => {
+            const selected = category.id === task.category_id ? "selected" : "";
+            categoryOptions += `<option value="${category.id}" ${selected}>${category.name}</option>`;
+        });
+
+
         taskList.innerHTML += `
         <div class="task-item" data-id="${task.id}">
             <h3 class="task-title">${task.title}</h3>
@@ -123,6 +137,13 @@ function displayTasks(tasks) {
             <p class="task-category">
                 Category: ${task.categories ? task.categories.name : "None"}
             </p>
+
+            <label>
+                Change category:
+                <select onchange="changeCategory(${task.id}, this.value)">
+                    ${categoryOptions}
+                </select>
+            </label>
 
             <p class="task-description">
                 ${task.description || ""}
@@ -141,6 +162,7 @@ function displayTasks(tasks) {
             <button
             class="edit-task"
             onclick="editTask(${task.id}, '${task.title}', '${task.description || ""}')">
+
             Edit
             </button>
 
@@ -173,6 +195,7 @@ async function addTask(title, description, categoryId) {
                 category_id: categoryId ? Number(categoryId) : null
             })
         }
+
     );
 
     console.log("Status:", response.status);
@@ -205,6 +228,7 @@ async function deleteTask(id) {
     console.log("DELETE CLICKED", id);
 
     const response = await fetch(
+
         `${config.supabaseUrl}/rest/v1/tasks?id=eq.${id}`,
         {
             method: "DELETE",
@@ -237,6 +261,7 @@ async function toggleTask(id, completed) {
             },
             body: JSON.stringify({
                 completed: !completed
+
             })
         }
     );
@@ -269,6 +294,28 @@ async function updateTask(id, title, description) {
                 description: description
             })
         }
+
+    );
+
+    loadTasks();
+}
+
+// PATCH /tasks?id=eq.X  -> change the category of an existing task
+async function changeCategory(id, categoryId) {
+
+    await fetch(
+        `${config.supabaseUrl}/rest/v1/tasks?id=eq.${id}`,
+        {
+            method: "PATCH",
+            headers: {
+                apikey: config.supabasePublishableKey,
+                Authorization: `Bearer ${config.supabasePublishableKey}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                category_id: categoryId ? Number(categoryId) : null
+            })
+        }
     );
 
     loadTasks();
@@ -280,6 +327,8 @@ document.getElementById("filter-status").addEventListener("change", loadTasks);
 
 window.toggleTask = toggleTask;
 window.deleteTask = deleteTask;
+
 window.editTask = editTask;
+window.changeCategory = changeCategory;
 
 loadConfig();
