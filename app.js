@@ -26,10 +26,18 @@ async function loadCategories() {
     const list = document.getElementById("category-list");
     list.innerHTML = "";
 
+    // remember the chosen filter so it survives a reload of the list
+    const filter = document.getElementById("filter-category");
+    const chosenFilter = filter.value;
+    filter.innerHTML = `<option value="">All categories</option>`;
+
     categories.forEach(category => {
         select.innerHTML += `<option value="${category.id}">${category.name}</option>`;
         list.innerHTML += `<li>${category.name}</li>`;
+        filter.innerHTML += `<option value="${category.id}">${category.name}</option>`;
     });
+
+    filter.value = chosenFilter;
 }
 
 // POST /categories  -> create a new category
@@ -70,8 +78,23 @@ document
 
 // GET /tasks?select=*,categories(name)  -> tasks together with category names
 async function loadTasks() {
+
+    // start with all tasks + category names, sorted by id
+    let url = `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)&order=id.asc`;
+
+    const categoryFilter = document.getElementById("filter-category").value;
+    const statusFilter = document.getElementById("filter-status").value;
+
+    // add a filter only if the user picked something
+    if (categoryFilter) {
+        url += `&category_id=eq.${categoryFilter}`;   // e.g. &category_id=eq.1
+    }
+    if (statusFilter) {
+        url += `&completed=eq.${statusFilter}`;       // e.g. &completed=eq.false
+    }
+
     const response = await fetch(
-        `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)`,
+        url,
         {
             headers: {
                 apikey: config.supabasePublishableKey
@@ -250,6 +273,10 @@ async function updateTask(id, title, description) {
 
     loadTasks();
 }
+
+// reload the task list whenever a filter changes
+document.getElementById("filter-category").addEventListener("change", loadTasks);
+document.getElementById("filter-status").addEventListener("change", loadTasks);
 
 window.toggleTask = toggleTask;
 window.deleteTask = deleteTask;
