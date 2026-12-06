@@ -185,7 +185,10 @@ async function updateTask(id, title, description) {
         }
     );
 
+        config = await response.json();
+    loadCategories();
     loadTasks();
+    
 }
 
 window.editTask = editTask;
