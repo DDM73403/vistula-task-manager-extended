@@ -3,9 +3,9 @@ Student ID: 73403
 
 GitHub Username: DDM73403
 
-Repository: https://github.com/DDM73403/vistula-task-manager
+Repository: https://github.com/DDM73403/vistula-task-manager-extended
 
-GitHub Pages: https://ddm73403.github.io/vistula-task-manager/
+GitHub Pages: https://ddm73403.github.io/vistula-task-manager-extended/
 
 Description: A Task Manager application built with HTML, CSS and JavaScript. Data is stored in a Supabase PostgreSQL database and accessed through the Supabase REST API.
 
