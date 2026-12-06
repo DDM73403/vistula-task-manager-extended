@@ -3,12 +3,75 @@ let config;
 async function loadConfig() {
     const response = await fetch("config.json");
     config = await response.json();
+    loadCategories();
     loadTasks();
 }
 
+// GET /categories?select=*  -> fill the category dropdown
+async function loadCategories() {
+    const response = await fetch(
+        `${config.supabaseUrl}/rest/v1/categories?select=*`,
+        {
+            headers: {
+                apikey: config.supabasePublishableKey
+            }
+        }
+    );
+
+    const categories = await response.json();
+
+    const select = document.getElementById("task-category");
+    select.innerHTML = `<option value="">No category</option>`;
+
+    const list = document.getElementById("category-list");
+    list.innerHTML = "";
+
+    categories.forEach(category => {
+        select.innerHTML += `<option value="${category.id}">${category.name}</option>`;
+        list.innerHTML += `<li>${category.name}</li>`;
+    });
+}
+
+// POST /categories  -> create a new category
+async function addCategory(name) {
+    const response = await fetch(
+        `${config.supabaseUrl}/rest/v1/categories`,
+        {
+            method: "POST",
+            headers: {
+                apikey: config.supabasePublishableKey,
+                Authorization: `Bearer ${config.supabasePublishableKey}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: name
+            })
+        }
+    );
+
+    console.log("Category status:", response.status);
+
+    loadCategories();
+}
+
+document
+.getElementById("category-form")
+.addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    const name =
+        document.getElementById("category-name").value;
+
+    await addCategory(name);
+
+    e.target.reset();
+});
+
+// GET /tasks?select=*,categories(name)  -> tasks together with category names
 async function loadTasks() {
     const response = await fetch(
-                `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)`,
+        `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)`,
         {
             headers: {
                 apikey: config.supabasePublishableKey
@@ -33,10 +96,11 @@ function displayTasks(tasks) {
         taskList.innerHTML += `
         <div class="task-item" data-id="${task.id}">
             <h3 class="task-title">${task.title}</h3>
+
             <p class="task-category">
                 Category: ${task.categories ? task.categories.name : "None"}
             </p>
-            
+
             <p class="task-description">
                 ${task.description || ""}
             </p>
@@ -57,17 +121,18 @@ function displayTasks(tasks) {
             Edit
             </button>
 
-           <button
+            <button
             class="delete-task"
             onclick="deleteTask(${task.id})">
             Delete
-            </button>          
-            </div>
+            </button>
+        </div>
         `;
     });
 }
 
-async function addTask(title, description) {
+// POST /tasks  -> create a task (now with a category)
+async function addTask(title, description, categoryId) {
 
     const response = await fetch(
         `${config.supabaseUrl}/rest/v1/tasks`,
@@ -81,7 +146,8 @@ async function addTask(title, description) {
             body: JSON.stringify({
                 title: title,
                 description: description,
-                completed: false
+                completed: false,
+                category_id: categoryId ? Number(categoryId) : null
             })
         }
     );
@@ -103,10 +169,14 @@ document
     const description =
         document.getElementById("task-description").value;
 
-    await addTask(title, description);
+    const categoryId =
+        document.getElementById("task-category").value;
+
+    await addTask(title, description, categoryId);
 
     e.target.reset();
 });
+
 async function deleteTask(id) {
 
     console.log("DELETE CLICKED", id);
@@ -130,7 +200,6 @@ async function deleteTask(id) {
 
     loadTasks();
 }
-window.deleteTask = deleteTask;
 
 async function toggleTask(id, completed) {
 
@@ -152,13 +221,7 @@ async function toggleTask(id, completed) {
     loadTasks();
 }
 
-window.toggleTask = toggleTask;
-window.deleteTask = deleteTask;
-
 function editTask(id, title, description) {
-
-    document.getElementById("task-title").value = title;
-    document.getElementById("task-description").value = description;
 
     const newTitle = prompt("Edit title:", title);
 
@@ -185,12 +248,11 @@ async function updateTask(id, title, description) {
         }
     );
 
-        config = await response.json();
-    loadCategories();
     loadTasks();
-    
 }
 
+window.toggleTask = toggleTask;
+window.deleteTask = deleteTask;
 window.editTask = editTask;
 
 loadConfig();
